@@ -1028,8 +1028,11 @@ class MaskedNDArray(Masked, np.ndarray, base_cls=np.ndarray, data_cls=np.ndarray
                     if where_unmasked is not True:
                         # Mask also whole rows in which no elements were selected;
                         # those will have been left as unmasked above.
+                        # (``where`` may need broadcasting against the input.)
                         mask |= ~np.logical_or.reduce(
-                            where_unmasked, axis=axis, keepdims=keepdims
+                            np.broadcast_to(where_unmasked, inputs[0].shape),
+                            axis=axis,
+                            keepdims=keepdims,
                         )
 
                 else:

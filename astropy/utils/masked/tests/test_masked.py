@@ -1045,6 +1045,24 @@ class TestMaskedArrayMethods(MaskedArraySetup):
         assert_array_equal(ma_sum.unmasked, expected_data)
         assert_array_equal(ma_sum.mask, expected_mask)
 
+    @pytest.mark.parametrize("axis", (0, 1, None))
+    def test_sum_where_broadcast(self, axis):
+        # ``where`` has to be broadcast against the data, as for ndarray.
+        where = np.array([True, False, True])
+        ma_sum = self.ma.sum(axis, where=where)
+        expected_data = self.ma.unmasked.sum(axis, where=where)
+        expected_mask = np.logical_or.reduce(self.ma.mask, axis=axis, where=where) | (
+            ~np.broadcast_to(where, self.ma.shape)
+        ).all(axis)
+        assert_array_equal(ma_sum.unmasked, expected_data)
+        assert_array_equal(ma_sum.mask, expected_mask)
+
+    def test_max_where_broadcast(self):
+        where = np.array([False, False, False])
+        ma_max = self.ma.max(1, where=where, initial=-np.inf)
+        assert_array_equal(ma_max.unmasked, [-np.inf, -np.inf])
+        assert ma_max.mask.all()
+
     def test_sum_hash(self):
         ma_sum = self.ma.sum()
         assert ma_sum.mask
